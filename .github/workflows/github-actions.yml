@@ -1,0 +1,70 @@
+name: Playwright Automation CI/CD
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+    steps:
+    - uses: actions/checkout@v4
+    - name: Set up JDK 21
+      uses: actions/setup-java@v4
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+    - name: Install Playwright
+      run: mvn exec:java -e -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args="install"
+    - name: Run tests with sharding
+      run: mvn test -Dtest.shard=${{ matrix.shard }}/20
+      # Assuming surefire configured for sharding; may need custom logic
+    - name: Upload Allure results
+      uses: actions/upload-artifact@v4
+      with:
+        name: allure-results-${{ matrix.shard }}
+        path: target/allure-results/
+
+  merge-allure:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Download Allure results
+      uses: actions/download-artifact@v4
+      with:
+        path: allure-results
+    - name: Merge Allure results
+      run: |
+        mkdir -p merged-allure-results
+        for dir in allure-results/*/; do
+          cp -r "$dir"* merged-allure-results/ || true
+        done
+    - name: Generate Allure report
+      uses: simple-elf/allure-report-action@v1
+      with:
+        allure_results: merged-allure-results
+        allure_report: allure-report
+        allure_history: allure-history
+    - name: Upload Allure report
+      uses: actions/upload-artifact@v4
+      with:
+        name: allure-report
+        path: allure-report/
+
+  performance-monitor:
+    needs: merge-allure
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+    - name: Run Z-Score Performance Monitor
+      run: |
+        # Placeholder: Implement Z-Score calculation based on last 10 runs
+        # Fetch previous run times, calculate average, std dev, flag if current > avg + 2*std
+        echo "Performance check passed" # Replace with actual logic

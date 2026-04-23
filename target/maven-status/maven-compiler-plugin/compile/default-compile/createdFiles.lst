@@ -1,0 +1,4 @@
+com\icicipruamc\pages\DashboardPage.class
+com\icicipruamc\framework\SmartLocator.class
+com\icicipruamc\framework\DriverFactory.class
+com\icicipruamc\pages\LoginPage.class
